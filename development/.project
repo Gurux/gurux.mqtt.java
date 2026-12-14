@@ -3,7 +3,7 @@
 	<name>gurux.mqtt.java</name>
 	<comment></comment>
 	<projects>
-		<project>gurux.common.java</project>
+		<project>gurux.compression.java</project>
 	</projects>
 	<buildSpec>
 		<buildCommand>
@@ -28,4 +28,15 @@
 			<location>C:/Projects/Java/GXCom/GXMedias/gurux.mqtt.java/development/src/test</location>
 		</link>
 	</linkedResources>
+	<filteredResources>
+		<filter>
+			<id>1797004061818</id>
+			<name></name>
+			<type>30</type>
+			<matcher>
+				<id>org.eclipse.core.resources.regexFilterMatcher</id>
+				<arguments>node_modules|\.git|__CREATED_BY_JAVA_LANGUAGE_SERVER__</arguments>
+			</matcher>
+		</filter>
+	</filteredResources>
 </projectDescription>

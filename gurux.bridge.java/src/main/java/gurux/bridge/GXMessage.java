@@ -1,40 +1,34 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
-// 
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
-// Filename:        $HeadURL$
+// This file is part of Gurux Device Framework.
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Copyright (c) Gurux Ltd
+// This software is available under either of the following licenses:
 //
-//---------------------------------------------------------------------------
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//  DESCRIPTION
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-// This file is a part of Gurux Device Framework.
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License 
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of 
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. 
-// See the GNU General Public License for more details.
+// Commercial licensing: https://www.gurux.fi/
 //
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2. 
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
+
 package gurux.bridge;
 
 /**
- * Describes available settings for the media.
+ * Carries the JSON bridge protocol identifier, type, sender, frame and remote error.
  */
 public class GXMessage {
     /**
@@ -62,6 +56,8 @@ public class GXMessage {
     private String exception;
 
     /**
+     * Returns message Id.
+     *
      * @return Message Id.
      */
     public final short getId() {
@@ -69,14 +65,17 @@ public class GXMessage {
     }
 
     /**
-     * @param value
-     *            Message Id.
+     * Sets message Id.
+     *
+     * @param value Message Id.
      */
     public final void setId(final short value) {
         id = value;
     }
 
     /**
+     * Returns message type.
+     *
      * @return Message type.
      */
     public final byte getType() {
@@ -84,14 +83,17 @@ public class GXMessage {
     }
 
     /**
-     * @param value
-     *            Message type.
+     * Sets message type.
+     *
+     * @param value Message type.
      */
     public final void setType(final byte value) {
         type = value;
     }
 
     /**
+     * Returns sender ID.
+     *
      * @return Sender ID.
      */
     public final String getSender() {
@@ -99,14 +101,17 @@ public class GXMessage {
     }
 
     /**
-     * @param value
-     *            Sender ID.
+     * Sets sender ID.
+     *
+     * @param value Sender ID.
      */
     public final void setSender(final String value) {
         sender = value;
     }
 
     /**
+     * Returns sent or received frame.
+     *
      * @return Sent or received frame.
      */
     public final String getFrame() {
@@ -114,14 +119,17 @@ public class GXMessage {
     }
 
     /**
-     * @param value
-     *            Sent or received frame.
+     * Sets sent or received frame.
+     *
+     * @param value Sent or received frame.
      */
     public final void setFrame(final String value) {
         frame = value;
     }
 
     /**
+     * Returns occurred exception.
+     *
      * @return Occurred exception.
      */
     public final String getException() {
@@ -129,10 +137,14 @@ public class GXMessage {
     }
 
     /**
-     * @param value
-     *            Occurred exception.
+     * Sets occurred exception.
+     *
+     * @param value Occurred exception.
      */
     public final void setException(String value) {
         exception = value;
+    }
+    /** Creates a bridge message with zero numeric values and unset text fields. */
+    public GXMessage() {
     }
 }

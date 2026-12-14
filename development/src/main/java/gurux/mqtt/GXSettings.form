@@ -113,7 +113,9 @@
           <SubComponents>
             <Component class="javax.swing.JLabel" name="ipAddressLbl">
               <Properties>
-                <Property name="text" type="java.lang.String" value="IP Address:"/>
+                <Property name="text" type="java.lang.String" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                  <Connection code="GXMessages.get(&quot;HostNameTxt&quot;)" type="code"/>
+                </Property>
               </Properties>
             </Component>
             <Component class="javax.swing.JTextField" name="ipAddressTB">
@@ -155,7 +157,9 @@
           <SubComponents>
             <Component class="javax.swing.JLabel" name="portLbl">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Port:"/>
+                <Property name="text" type="java.lang.String" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                  <Connection code="GXMessages.get(&quot;PortTxt&quot;)" type="code"/>
+                </Property>
               </Properties>
             </Component>
             <Component class="javax.swing.JTextField" name="portTB">
@@ -166,7 +170,9 @@
     </Container>
     <Component class="javax.swing.JButton" name="okBtn">
       <Properties>
-        <Property name="text" type="java.lang.String" value="OK"/>
+        <Property name="text" type="java.lang.String" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                  <Connection code="GXMessages.get(&quot;OK&quot;)" type="code"/>
+                </Property>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="okBtnActionPerformed"/>
@@ -174,7 +180,9 @@
     </Component>
     <Component class="javax.swing.JButton" name="cancelBtn">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Cancel"/>
+        <Property name="text" type="java.lang.String" editor="org.netbeans.modules.form.RADConnectionPropertyEditor">
+                  <Connection code="GXMessages.get(&quot;Cancel&quot;)" type="code"/>
+                </Property>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="cancelBtnActionPerformed"/>

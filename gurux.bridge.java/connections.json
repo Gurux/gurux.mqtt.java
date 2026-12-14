@@ -1,0 +1,23 @@
+{
+  "brokerAddress": "localhost",
+  "brokerPort": 1883,
+  "name": "0043c0b8-a9a7-47e4-bbcd-1d0b045600d9",
+  "connections": [
+    {
+      "name": "1",
+      "type": "Net",
+      "settings": "<IP>localhost</IP><Port>4061</Port>",
+      "waitTime": 0,
+      "maximumBaudRate": 0,
+      "useOpticalHead": false
+    },
+    {
+      "name": "2",
+      "type": "Serial",
+      "settings": "<Port>COM1</Port>",
+      "waitTime": 0,
+      "maximumBaudRate": 0,
+      "useOpticalHead": false
+    }
+  ]
+}

@@ -1,37 +1,30 @@
-
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
-// 
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
-// Filename:        $HeadURL$
+// This file is part of Gurux Device Framework.
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Copyright (c) Gurux Ltd
+// This software is available under either of the following licenses:
 //
-//---------------------------------------------------------------------------
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//  DESCRIPTION
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-// This file is a part of Gurux Device Framework.
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License 
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of 
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. 
-// See the GNU General Public License for more details.
+// Commercial licensing: https://www.gurux.fi/
 //
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2. 
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
+
 package gurux.bridge;
 
 import java.util.UUID;
@@ -63,21 +56,47 @@ import gurux.io.StopBits;
 import gurux.net.GXNet;
 import gurux.serial.GXSerial;
 
-public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionListener {
+/**
+ * Routes MQTT bridge requests and media events between configured endpoints.
+ */
+public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionListener, AutoCloseable {
+    /**
+     * Trace level controlling diagnostic output.
+     */
     private TraceLevel trace;
+    /**
+     * Bridge configuration containing the configured media endpoints.
+     */
     private Connection connection;
-    private MqttAsyncClient publisher;
+    /**
+     * MQTT client owned by this bridge instance.
+     */
+    private volatile MqttAsyncClient publisher;
 
+    /**
+     * Prints the configured bridge and media topic names.
+     *
+     * @param connection bridge configuration and media endpoints
+     */
     public static void showInformation(final Connection connection) {
-        System.out.println("Bridge topic: " + connection.getName());
+        System.out.println(GXConsoleMessages.get("Bridgetopic", connection.getName()));
         // Subscribe to a topic
         for (GXMedia it : connection.getConnections()) {
-            System.out.println("Media topic: " + it.getName());
+            System.out.println(GXConsoleMessages.get("Mediatopic", it.getName()));
         }
     }
 
-    public void start(final TraceLevel traceLevel, final String server, final int port,
-            final Connection c) throws MqttException {
+    /**
+     * Initializes the configured media and starts the MQTT bridge connection.
+     *
+     * @param traceLevel diagnostic verbosity
+     * @param server MQTT broker address
+     * @param port MQTT broker port
+     * @param c bridge configuration and media endpoints
+     * @throws MqttException if connection setup, transport I/O or message processing fails
+     */
+    public void start(final TraceLevel traceLevel, final String server, final int port, final Connection c)
+            throws MqttException {
         trace = traceLevel;
         connection = c;
         // Create a new MQTT client.
@@ -93,7 +112,7 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
                 it.setTarget(new GXSerial());
                 it.getTarget().setSettings(it.getSettings());
             } else {
-                throw new RuntimeException("Unknown media type." + it.getType());
+                throw new RuntimeException(GXConsoleMessages.get("Unknownmediatype", it.getType()));
             }
             if (it.getName() == null || it.getName() == "") {
                 it.setName(connection.getName() + "/" + String.valueOf(pos));
@@ -114,31 +133,39 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
         publisher.connect(options, this);
     }
 
+    /**
+     * Performs the IEC optical handshake and configures the negotiated serial baud rate.
+     *
+     * @param trace diagnostic verbosity
+     * @param media configured media endpoint
+     * @throws Exception if connection setup, transport I/O or message processing fails
+     */
     private static void initializeIEC(TraceLevel trace, GXMedia media) throws Exception {
         GXSerial serial = (GXSerial) media.getTarget();
         serial.setBaudRate(BaudRate.BAUD_RATE_300);
         serial.setDataBits(7);
         serial.setParity(Parity.EVEN);
         serial.setStopBits(StopBits.ONE);
-        byte Terminator = (byte) 0x0A;
+        byte terminator = (byte) 0x0A;
         // Some meters need a little break.
         Thread.sleep(1000);
         // Query device information.
         String data = "/?!\r\n";
-        WriteLog(trace, "IEC Sending:" + data);
+        writeLog(trace, "IEC Sending:" + data);
         if (media.getWaitTime() == 0) {
             media.setWaitTime(5);
         }
         ReceiveParameters<String> p = new ReceiveParameters<String>(String.class);
         p.setAllData(false);
-        p.setEop(Terminator);
+        p.setEop(terminator);
         p.setWaitTime(media.getWaitTime() * 1000);
-        synchronized (media.getTarget().getSynchronous()) {
+        try (gurux.common.IGXAsyncMedia.SynchronousScope scope =
+                ((gurux.common.IGXAsyncMedia) media.getTarget()).beginSynchronous()) {
             media.getTarget().send(data, null);
             if (!media.getTarget().receive(p)) {
                 discIEC(media);
-                String str = "Failed to receive reply from the device in given time.";
-                WriteLog(trace, str);
+                String str = GXConsoleMessages.get("DeviceReplyTimeout");
+                writeLog(trace, str);
                 media.getTarget().send(data, null);
                 if (!media.getTarget().receive(p)) {
                     throw new RuntimeException(str);
@@ -148,75 +175,75 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
             if (data.equals(p.getReply())) {
                 p.setReply(null);
                 if (!media.getTarget().receive(p)) {
-                    data = "Failed to receive reply from the device in given time.";
-                    WriteLog(trace, data);
+                    data = GXConsoleMessages.get("DeviceReplyTimeout");
+                    writeLog(trace, data);
                     throw new RuntimeException(data);
                 }
             }
         }
-        WriteLog(trace, "IEC received: " + p.getReply());
+        writeLog(trace, "IEC received: " + p.getReply());
         if (p.getReply().charAt(0) != '/') {
             p.setWaitTime(100);
             media.getTarget().receive(p);
-            throw new RuntimeException("Invalid responce.");
+            throw new RuntimeException(GXConsoleMessages.get("Invalidresponce"));
         }
         String manufactureID = p.getReply().substring(1, 4);
         char baudrate = p.getReply().charAt(4);
-        int BaudRate = 0;
+        int baudRate = 0;
         switch (baudrate) {
         case '0':
-            BaudRate = 300;
+            baudRate = 300;
             break;
         case '1':
-            BaudRate = 600;
+            baudRate = 600;
             break;
         case '2':
-            BaudRate = 1200;
+            baudRate = 1200;
             break;
         case '3':
-            BaudRate = 2400;
+            baudRate = 2400;
             break;
         case '4':
-            BaudRate = 4800;
+            baudRate = 4800;
             break;
         case '5':
-            BaudRate = 9600;
+            baudRate = 9600;
             break;
         case '6':
-            BaudRate = 19200;
+            baudRate = 19200;
             break;
         default:
-            throw new RuntimeException("Unknown baud rate.");
+            throw new RuntimeException(GXConsoleMessages.get("Unknownbaudrate"));
         }
         if (media.getMaximumBaudRate() != 0) {
-            BaudRate = media.getMaximumBaudRate();
-            baudrate = getIecBaudRate(BaudRate);
-            WriteLog(trace, "Maximum BaudRate is set to : " + String.valueOf(BaudRate));
+            baudRate = media.getMaximumBaudRate();
+            baudrate = getIecBaudRate(baudRate);
+            writeLog(trace, "Maximum BaudRate is set to : " + String.valueOf(baudRate));
         }
-        WriteLog(trace, "BaudRate is : " + String.valueOf(BaudRate));
+        writeLog(trace, "BaudRate is : " + String.valueOf(baudRate));
         // Send ACK
         // Send Protocol control character
         // "2" HDLC protocol procedure (Mode E)
         byte controlCharacter = (byte) '2';
         // Send Baud rate character
         // Mode control character
-        byte ModeControlCharacter = (byte) '2';
+        byte modeControlCharacter = (byte) '2';
         // "2" //(HDLC protocol procedure) (Binary mode)
         // Set mode E.
-        byte[] arr = new byte[] { 0x06, controlCharacter, (byte) baudrate, ModeControlCharacter, 13,
-                10 };
-        WriteLog(trace, "Moving to mode E. " + GXCommon.bytesToHex(arr));
-        synchronized (media.getTarget().getSynchronous()) {
+        byte[] arr = new byte[] { 0x06, controlCharacter, (byte) baudrate, modeControlCharacter, 13, 10 };
+        writeLog(trace, "Moving to mode E. " + GXCommon.bytesToHex(arr));
+        try (gurux.common.IGXAsyncMedia.SynchronousScope scope =
+                ((gurux.common.IGXAsyncMedia) media.getTarget()).beginSynchronous()) {
             p.setReply(null);
             media.getTarget().send(arr, null);
             p.setWaitTime(2000);
             // Note! All meters do not echo this.
             media.getTarget().receive(p);
             if (p.getReply() != null) {
-                WriteLog(trace, "Received: " + p.getReply());
+                writeLog(trace, "Received: " + p.getReply());
             }
             media.getTarget().close();
-            serial.setBaudRate(gurux.io.BaudRate.forValue(BaudRate));
+            serial.setBaudRate(gurux.io.BaudRate.forValue(baudRate));
             serial.setDataBits(8);
             serial.setParity(Parity.NONE);
             serial.setStopBits(StopBits.ONE);
@@ -228,8 +255,9 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
 
     /**
      * Send IEC disconnect message.
-     * 
+     *
      * @throws Exception
+     * @param media configured media endpoint
      */
     private static void discIEC(GXMedia media) throws Exception {
         ReceiveParameters<String> p = new ReceiveParameters<String>(String.class);
@@ -242,6 +270,12 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
         media.getTarget().receive(p);
     }
 
+    /**
+     * Returns iec baud rate.
+     *
+     * @param baudrate baudrate
+     * @return iec baud rate.
+     */
     private static char getIecBaudRate(int baudrate) {
         char rate = '5';
         switch (baudrate) {
@@ -267,38 +301,60 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
             rate = '6';
             break;
         default:
-            throw new RuntimeException("Unknown baud rate.");
+            throw new RuntimeException(GXConsoleMessages.get("Unknownbaudrate"));
         }
         return rate;
     }
 
-    private static void WriteLog(TraceLevel trace, String message) {
+    /**
+     * Prints a bridge diagnostic when the configured trace level includes information.
+     *
+     * @param trace diagnostic verbosity
+     * @param message diagnostic text
+     */
+    private static void writeLog(TraceLevel trace, String message) {
         if (trace.ordinal() > TraceLevel.WARNING.ordinal()) {
             System.out.println(message);
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public void connectionLost(Throwable cause) {
         if (trace.ordinal() > TraceLevel.WARNING.ordinal()) {
-            System.out.println("--- Disconnected from the server. " + cause.getMessage());
+            System.out.println(GXConsoleMessages.get("Disconnectedfromtheserver", cause.getMessage()));
         }
     }
 
+    /**
+     * Returns message.
+     *
+     * @param data data
+     * @return message.
+     */
     private GXMessage getMessage(final String data) {
         Gson g = new Gson();
         GXMessage msg = g.fromJson(data, GXMessage.class);
         return msg;
     }
 
+    /**
+     * Dispatches an incoming bridge request to its configured media and publishes a reply.
+     *
+     * @param topic MQTT destination or source topic
+     * @param message diagnostic text
+     * @throws Exception if connection setup, transport I/O or message processing fails
+     */
     public void messageArrived(String topic, MqttMessage message) throws Exception {
-        String payload = new String(message.getPayload());
+        String payload = new String(message.getPayload(), java.nio.charset.StandardCharsets.UTF_8);
         GXMessage msg = getMessage(payload);
         if (trace == TraceLevel.VERBOSE) {
-            System.out.println("---Received message");
-            System.out.println("Topic = " + topic);
-            System.out.println("Payload = " + payload);
-            System.out.println("QoS = " + message.getQos());
-            System.out.println("Retain = " + message.getQos());
+            System.out.println(GXConsoleMessages.get("Receivedmessage"));
+            System.out.println(GXConsoleMessages.get("Topic", topic));
+            System.out.println(GXConsoleMessages.get("Payload", payload));
+            System.out.println(GXConsoleMessages.get("QoS", message.getQos()));
+            System.out.println(GXConsoleMessages.get("Retain", message.getQos()));
         }
         if (msg.getSender() != null) {
             GXMessage msg2;
@@ -314,7 +370,7 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
                             it.getTarget().open();
                             try {
                                 // Move to mode E if optical head is used.
-                                if (it.getTarget() instanceof GXSerial && it.getUseOpticalHead()) {
+                                if (it.getTarget() instanceof GXSerial && it.isUseOpticalHead()) {
                                     initializeIEC(trace, it);
                                 }
                                 // Mark EOP so reading is faster.
@@ -347,10 +403,16 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public void deliveryComplete(IMqttDeliveryToken token) {
 
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public void onError(final Object sender, final Exception ex) {
         if (trace != TraceLevel.OFF) {
             System.out.println(ex.getMessage());
@@ -372,10 +434,13 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public void onReceived(final Object sender, final ReceiveEventArgs e) {
         String tmp = GXCommon.bytesToHex((byte[]) e.getData());
         if (trace == TraceLevel.VERBOSE) {
-            System.out.println("Received: " + tmp);
+            System.out.println(GXConsoleMessages.get("Received", tmp));
         }
         for (GXMedia it : connection.getConnections()) {
             if (it.getTarget() == sender && it.getMessage().getSender() != null) {
@@ -394,33 +459,59 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
         }
     }
 
-    private void publish(final String topic, final GXMessage payload)
-            throws MqttPersistenceException, MqttException {
+    /**
+     * Serializes a bridge reply as UTF-8 JSON and publishes it to the response topic.
+     *
+     * @param topic MQTT destination or source topic
+     * @param payload bridge reply to publish
+     * @throws MqttPersistenceException if connection setup, transport I/O or message processing fails
+     * @throws MqttException if connection setup, transport I/O or message processing fails
+     */
+    private void publish(final String topic, final GXMessage payload) throws MqttPersistenceException, MqttException {
         MqttMessage msg = new MqttMessage();
         msg.setQos(1);
         msg.setRetained(true);
         Gson g = new Gson();
         String tmp = g.toJson(payload);
-        msg.setPayload(tmp.getBytes());
+        msg.setPayload(tmp.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         if (trace.ordinal() > TraceLevel.WARNING.ordinal()) {
-            System.out.println("---Sending message: " + tmp);
+            System.out.println(GXConsoleMessages.get("Sendingmessage", tmp));
         }
-        publisher.publish(topic, msg);
+        MqttAsyncClient client = publisher;
+        if (client != null) {
+            client.publish(topic, msg);
+        }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public void onMediaStateChange(Object sender, MediaStateEventArgs e) {
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public void onTrace(Object sender, TraceEventArgs e) {
     }
 
+    /**
+     * {@inheritDoc}
+     */
     public void onPropertyChanged(Object sender, PropertyChangedEventArgs e) {
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void onSuccess(IMqttToken asyncActionToken) {
+        MqttAsyncClient client = publisher;
+        if (client == null) {
+            return;
+        }
         if (trace.ordinal() > TraceLevel.WARNING.ordinal()) {
-            System.out.println("--- Connected with the server.");
+            System.out.println(GXConsoleMessages.get("Connectedwiththeserver"));
         }
         // Subscribe topics
         String[] topics = new String[connection.getConnections().size()];
@@ -432,14 +523,62 @@ public class GXBridge implements MqttCallback, IGXMediaListener, IMqttActionList
             ++pos;
         }
         try {
-            publisher.subscribe(topics, list);
+            client.subscribe(topics, list);
         } catch (MqttException e) {
-            System.out.println("--- Failed to Connect to the server. " + e.getMessage());
+            System.out.println(GXConsoleMessages.get("FailedtoConnecttotheserver", e.getMessage()));
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void onFailure(IMqttToken asyncActionToken, Throwable exception) {
-        System.out.println("--- Failed to Connect to the server. " + exception.getMessage());
+        System.out.println(GXConsoleMessages.get("FailedtoConnecttotheserver", exception.getMessage()));
+    }
+    /** Creates an instance with the documented default settings. */
+    public GXBridge() {
+    }
+    /**
+     * Releases every configured transport and the owned MQTT client.
+     * This blocking operation must be called outside UI and MQTT callback threads.
+     * Repeated calls are safe once the transports have closed.
+     * @throws RuntimeException if a transport or MQTT client cannot be closed;
+     *         remaining resources are still processed and failures are suppressed
+     */
+    @Override
+    public void close() {
+        RuntimeException failure = null;
+        if (connection != null) {
+            for (GXMedia media : connection.getConnections()) {
+                try {
+                    if (media.getTarget() != null) {
+                        media.getTarget().close();
+                    }
+                } catch (RuntimeException error) {
+                    if (failure == null) {
+                        failure = error;
+                    } else {
+                        failure.addSuppressed(error);
+                    }
+                }
+            }
+        }
+        MqttAsyncClient client = publisher;
+        publisher = null;
+        if (client != null) {
+            try {
+                client.close(true);
+            } catch (MqttException error) {
+                if (failure == null) {
+                    failure = new IllegalStateException(error.getLocalizedMessage(), error);
+                } else {
+                    failure.addSuppressed(error);
+                }
+            }
+        }
+        if (failure != null) {
+            throw failure;
+        }
     }
 }

@@ -1,34 +1,29 @@
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
-// 
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
-// Filename:        $HeadURL$
+// This file is part of Gurux Device Framework.
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Copyright (c) Gurux Ltd
+// This software is available under either of the following licenses:
 //
-//---------------------------------------------------------------------------
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//  DESCRIPTION
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-// This file is a part of Gurux Device Framework.
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License 
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of 
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. 
-// See the GNU General Public License for more details.
+// Commercial licensing: https://www.gurux.fi/
 //
-// This code is licensed under the GNU General Public License v2. 
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 package gurux.mqtt;
 
@@ -36,7 +31,6 @@ import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
 import java.util.Locale;
-import java.util.ResourceBundle;
 
 import javax.swing.GroupLayout;
 import javax.swing.GroupLayout.Alignment;
@@ -102,7 +96,7 @@ class GXSettings extends javax.swing.JDialog implements ActionListener {
 
     /**
      * Creates new form GXSettings.
-     * 
+     *
      * @param parent
      *            Parent frame.
      * @param modal
@@ -116,28 +110,31 @@ class GXSettings extends javax.swing.JDialog implements ActionListener {
             final GXMqtt comp, final Locale locale) {
         super(parent, modal);
         super.setLocationRelativeTo(parent);
+        setLocale(locale);
         initComponents();
         target = comp;
         ipAddressTB.setText(target.getServerAddress());
         portTB.setText(String.valueOf(target.getPort()));
         // Localize strings.
-        ResourceBundle bundle = ResourceBundle.getBundle("resources", locale);
-        this.setTitle(bundle.getString("SettingsTxt"));
-        ipAddressLbl.setText(bundle.getString("ServerAddressTxt"));
-        portLbl.setText(bundle.getString("PortTxt"));
-        okBtn.setText(bundle.getString("OK"));
-        cancelBtn.setText(bundle.getString("Cancel"));
+        this.setTitle(GXMessages.get(locale, "SettingsTxt"));
+        ipAddressLbl.setText(GXMessages.get(locale, "ServerAddressTxt"));
+        portLbl.setText(GXMessages.get(locale, "PortTxt"));
+        okBtn.setText(GXMessages.get(locale, "OK"));
+        cancelBtn.setText(GXMessages.get(locale, "Cancel"));
     }
 
     /**
      * Has user accept changes.
-     * 
+     *
      * @return True, if user has accept changes.
      */
     public boolean isAccepted() {
         return accepted;
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public final void actionPerformed(final ActionEvent e) {
         this.dispose();
@@ -160,7 +157,7 @@ class GXSettings extends javax.swing.JDialog implements ActionListener {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         ipAddressPanel.setPreferredSize(new java.awt.Dimension(298, 33));
-        ipAddressLbl.setText("IP Address:");
+        ipAddressLbl.setText(GXMessages.get("HostNameTxt"));
 
         javax.swing.GroupLayout ipAddressPanelLayout =
                 new javax.swing.GroupLayout(ipAddressPanel);
@@ -195,7 +192,7 @@ class GXSettings extends javax.swing.JDialog implements ActionListener {
 
         portPanel.setPreferredSize(new java.awt.Dimension(298, 35));
 
-        portLbl.setText("Port:");
+        portLbl.setText(GXMessages.get("PortTxt"));
 
         javax.swing.GroupLayout portPanelLayout =
                 new javax.swing.GroupLayout(portPanel);
@@ -236,16 +233,22 @@ class GXSettings extends javax.swing.JDialog implements ActionListener {
                                 341, Short.MAX_VALUE)
                         .addComponent(portPanel, GroupLayout.DEFAULT_SIZE, 341,
                                 Short.MAX_VALUE));
-        okBtn.setText("OK");
+        okBtn.setText(GXMessages.get("OK"));
         okBtn.addActionListener(new java.awt.event.ActionListener() {
+            /**
+             * {@inheritDoc}
+             */
             public final void
                     actionPerformed(final java.awt.event.ActionEvent evt) {
                 okBtnActionPerformed(evt);
             }
         });
 
-        cancelBtn.setText("Cancel");
+        cancelBtn.setText(GXMessages.get("Cancel"));
         cancelBtn.addActionListener(new java.awt.event.ActionListener() {
+            /**
+             * {@inheritDoc}
+             */
             public final void
                     actionPerformed(final java.awt.event.ActionEvent evt) {
                 cancelBtnActionPerformed(evt);
@@ -279,6 +282,9 @@ class GXSettings extends javax.swing.JDialog implements ActionListener {
     }
     // CHECKSTYLE:ON
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     protected JRootPane createRootPane() {
         KeyStroke stroke = KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0);
@@ -290,7 +296,7 @@ class GXSettings extends javax.swing.JDialog implements ActionListener {
 
     /**
      * Accept changes.
-     * 
+     *
      * @param evt
      *            Action events.
      */
@@ -302,13 +308,14 @@ class GXSettings extends javax.swing.JDialog implements ActionListener {
             accepted = true;
             this.dispose();
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage());
+            JOptionPane.showMessageDialog(this,
+                    GXMessages.get(getLocale(), "InvalidSettings", ex.getMessage()));
         }
     }
 
     /**
      * Discard changes.
-     * 
+     *
      * @param evt
      *            Action event.
      */

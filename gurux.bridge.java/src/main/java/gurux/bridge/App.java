@@ -1,37 +1,29 @@
-
-//
 // --------------------------------------------------------------------------
-//  Gurux Ltd
-// 
+// Gurux Ltd
 //
+// Copyright (c) Gurux Ltd.
 //
-// Filename:        $HeadURL$
+// This file is part of Gurux Device Framework.
 //
-// Version:         $Revision$,
-//                  $Date$
-//                  $Author$
+// Commit: $Format:%H$
+// Date:   $Format:%cI$
 //
-// Copyright (c) Gurux Ltd
+// This software is available under either of the following licenses:
 //
-//---------------------------------------------------------------------------
+// 1. GNU General Public License, version 2 only (GPL-2.0-only).
+//    See the LICENSE file included with this distribution.
 //
-//  DESCRIPTION
+// 2. A commercial license granted by Gurux Ltd under a separate written
+//    agreement. Use under this option requires a valid commercial license
+//    and is governed by the terms of that agreement.
 //
-// This file is a part of Gurux Device Framework.
+// If you have not obtained a commercial license from Gurux Ltd,
+// use of this software is governed by GPL-2.0-only.
 //
-// Gurux Device Framework is Open Source software; you can redistribute it
-// and/or modify it under the terms of the GNU General Public License 
-// as published by the Free Software Foundation; version 2 of the License.
-// Gurux Device Framework is distributed in the hope that it will be useful,
-// but WITHOUT ANY WARRANTY; without even the implied warranty of 
-// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. 
-// See the GNU General Public License for more details.
+// Commercial licensing: https://www.gurux.fi/
 //
-// More information of Gurux products: http://www.gurux.org
-//
-// This code is licensed under the GNU General Public License v2. 
-// Full text may be retrieved at http://www.gnu.org/licenses/gpl-2.0.txt
-//---------------------------------------------------------------------------
+// SPDX-License-Identifier: GPL-2.0-only OR LicenseRef-Gurux-Commercial
+// --------------------------------------------------------------------------
 
 package gurux.bridge;
 
@@ -57,10 +49,11 @@ import gurux.common.enums.TraceLevel;
  */
 public class App {
     /**
-     * @param args
-     *            the command line arguments
-     * @throws IOException
-     * @throws MqttException
+     * Starts the example application using the supplied command line options.
+     *
+     * @param args the command line arguments
+     * @throws IOException if configuration or console input cannot be read
+     * @throws MqttException if the MQTT client cannot be created or connected
      */
     public static void main(String args[]) throws IOException, MqttException {
         Gson g = new GsonBuilder().disableHtmlEscaping().create();
@@ -117,7 +110,7 @@ public class App {
                     trace = TraceLevel.valueOf(it.getValue().toUpperCase());
                 } catch (RuntimeException e) {
                     throw new IllegalArgumentException(
-                            "Invalid trace level option. (Error, Warning, Info, Verbose, Off)");
+                            GXConsoleMessages.get("InvalidtraceleveloptionErrorWarningInfoVerboseOff"));
                 }
                 break;
             default:
@@ -126,27 +119,36 @@ public class App {
             }
         }
         if (host.equals("")) {
-            throw new RuntimeException("Broker address is missing. Example -h localhost");
+            throw new RuntimeException(GXConsoleMessages.get("BrokeraddressismissingExamplehlocalhost"));
         }
         if (port == 0) {
-            throw new RuntimeException("Broker port is missing. Example -p 1883");
+            throw new RuntimeException(GXConsoleMessages.get("BrokerportismissingExamplep1883"));
         }
-        System.out.println("Connecting to the Broker in address: " + host + ":" + port);
+        System.out.println(GXConsoleMessages.get("ConnectingtotheBrokerinaddress", host, port));
         GXBridge bridge = new GXBridge();
+        try (GXBridge ownedBridge = bridge) {
         bridge.start(trace, host, port, settings);
-        System.out.println("Press Enter to close.");
-        while (System.in.read() != 13) {
-            System.out.println("Press Enter to close.");
+        System.out.println(GXConsoleMessages.get("PressEntertoclose"));
+        int input;
+        while ((input = System.in.read()) != -1 && input != 13 && input != 10) {
+            System.out.println(GXConsoleMessages.get("PressEntertoclose"));
+        }
         }
     }
 
+    /**
+     * Prints command line usage and supported connection options.
+     */
     static void showHelp() {
-        System.out.println("Gurux.Bridge distribute received connections to several servers.");
-        System.out.println("Gurux.Bridge -h Broker Address -p Broker Port numer");
-        System.out.println(" -h \tBroker IP address.");
-        System.out.println(" -p \tBroker port number.");
-        System.out.println(" -t [Error, Warning, Info, Verbose] Trace messages.");
-        System.out.println("Example:");
-        System.out.println("Gurux.Bridge -h localhost -p 1883");
+        System.out.println(GXConsoleMessages.get("GuruxBridgedistributereceivedconnectionstoseveralserver"));
+        System.out.println(GXConsoleMessages.get("GuruxBridgehBrokerAddresspBrokerPortnumer"));
+        System.out.println(GXConsoleMessages.get("hBrokerIPaddress"));
+        System.out.println(GXConsoleMessages.get("pBrokerportnumber"));
+        System.out.println(GXConsoleMessages.get("tErrorWarningInfoVerboseTracemessages"));
+        System.out.println(GXConsoleMessages.get("Example"));
+        System.out.println(GXConsoleMessages.get("GuruxBridgehlocalhostp1883"));
+    }
+    /** Creates an instance with the documented default settings. */
+    public App() {
     }
 }

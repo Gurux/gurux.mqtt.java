@@ -23,3 +23,6 @@
 hs_err_pid*
 gurux.bridge.java/dependency-reduced-pom.xml
 development/target/
+# Local tests may contain confidential data.
+/development/src/test/
+/.github/scripts/test-*.ps1
